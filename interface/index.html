@@ -3,12 +3,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Civitas</title>
+  <title>Civitas — événement urbain</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main><h1>Civitas</h1><p id="status">Chargement de l?API?</p>
-  <button id="connect">Connecter MetaMask</button></main>
+  <main>
+    <header><h1>Civitas</h1><p id="status">Vérification de l’API…</p>
+      <button id="connect" type="button">Connecter MetaMask</button></header>
+    <section><h2>Soumettre un événement</h2>
+      <form id="event-form">
+        <label>Acteur <input id="actor-id" value="operator-rbt-demo-001" required></label>
+        <label>Rôle <select id="actor-type"><option value="operator">Opérateur</option><option value="sensor">Capteur</option><option value="citizen">Citoyen</option></select></label>
+        <label>Domaine <select id="domain"><option value="mobilite">Mobilité</option><option value="energie">Énergie</option><option value="environnement">Environnement</option><option value="securite">Sécurité</option></select></label>
+        <label>Actif <input id="asset-id" value="MOB-008" required></label>
+        <label>Criticité <select id="criticality"><option value="routine">Courante</option><option value="sensible">Sensible</option><option value="critique">Critique</option></select></label>
+        <label>Données JSON <textarea id="payload">{"vehicles_per_hour":650,"average_speed_kmh":22}</textarea></label>
+        <button id="submit-event" type="submit">Signer et soumettre</button>
+      </form>
+      <p id="event-status" role="status"></p>
+    </section>
+  </main>
   <script src="app.js"></script>
 </body>
 </html>

@@ -1,3 +1,13 @@
 body { margin: 0; background: #0c1218; color: #edf4f5; font: 16px system-ui; }
-main { max-width: 760px; margin: 12vh auto; padding: 32px; }
-button { padding: 12px 18px; color: #08110f; background: #80d4b4; border: 0; border-radius: 8px; cursor: pointer; }
+main { max-width: 760px; margin: 7vh auto; padding: 24px; }
+header, section { padding: 20px; border: 1px solid #294139; border-radius: 12px; background: #121c20; }
+section { margin-top: 18px; }
+form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+label { display: grid; gap: 5px; color: #b6cbc4; }
+label:last-of-type { grid-column: 1 / -1; }
+input, select, textarea { padding: 10px; color: #edf4f5; background: #0c1218; border: 1px solid #3a5049; border-radius: 6px; }
+textarea { min-height: 78px; font-family: ui-monospace, monospace; }
+button { align-self: center; padding: 12px 18px; color: #08110f; background: #80d4b4; border: 0; border-radius: 8px; cursor: pointer; }
+button:disabled { opacity: .55; cursor: wait; }
+#event-status { min-height: 1.4em; color: #9be3c3; }
+@media (max-width: 600px) { main { margin: 0; padding: 12px; } form { grid-template-columns: 1fr; } label:last-of-type { grid-column: auto; } }
