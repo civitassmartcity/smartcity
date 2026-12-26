@@ -1,0 +1,12 @@
+{
+  "chain_id": 1337,
+  "consensus": "QBFT",
+  "rpc_url": "http://127.0.0.1:8545",
+  "genesis_file": "genesis.json",
+  "validators": [
+    "0x1695E7ec947CE92D0067E6cE0aE306ed112bC18C",
+    "0x1EDe40480aF5FC9311748d75aD40ce97D65009fB",
+    "0x2F01554321F40A2Aa669C21cd0e8c2CD53bF2Fe1",
+    "0xf8304B98328048C570857CbFcD35327817961782"
+  ]
+}
