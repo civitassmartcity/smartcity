@@ -1,0 +1,207 @@
+.wallet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgb(3 8 12 / 78%);
+  backdrop-filter: blur(5px);
+}
+
+.wallet-dialog {
+  width: min(620px, 100%);
+  max-height: min(88vh, 820px);
+  overflow-y: auto;
+  padding: 22px;
+  color: #d9e3e8;
+  background: #111a22;
+  border: 1px solid #31414b;
+  border-radius: 12px;
+  box-shadow: 0 24px 90px rgb(0 0 0 / 52%);
+}
+
+.wallet-dialog-head,
+.wallet-connect-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.wallet-dialog-head small,
+.wallet-foot {
+  color: #85bea9;
+  font: 10px var(--mono);
+  letter-spacing: 0.4px;
+}
+
+.wallet-dialog-head h2 {
+  margin: 6px 0 0;
+  font:
+    600 19px "Manrope",
+    sans-serif;
+}
+
+.wallet-connect-row {
+  margin-top: 18px;
+  padding: 10px 12px;
+  background: #0d141a;
+  border: 1px solid #26343d;
+  border-radius: 7px;
+  font: 11px var(--mono);
+}
+
+.wallet-help,
+.wallet-notice {
+  color: #91a4ae;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.wallet-tabs {
+  display: flex;
+  gap: 8px;
+  margin: 18px 0 13px;
+}
+
+.wallet-tabs button,
+.form-action {
+  border: 1px solid #344752;
+  border-radius: 6px;
+  color: #c5d3d9;
+  background: #17242c;
+  padding: 9px 12px;
+  font:
+    11px "Manrope",
+    sans-serif;
+  cursor: pointer;
+}
+
+.wallet-tabs button.active,
+.form-action.submit,
+.form-action:not(.secondary) {
+  color: #0b1715;
+  background: #80d0b2;
+  border-color: #80d0b2;
+  font-weight: 700;
+}
+
+.form-action:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.wallet-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 11px;
+}
+
+.wallet-form-grid label,
+.validator-box label,
+.approval-box label {
+  display: grid;
+  gap: 6px;
+  color: #aabac3;
+  font-size: 10px;
+}
+
+.wallet-form-grid .wide {
+  grid-column: 1 / -1;
+}
+
+.wallet-dialog input,
+.wallet-dialog select,
+.wallet-dialog textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 10px;
+  color: #dce8ed;
+  background: #0b1217;
+  border: 1px solid #2a3942;
+  border-radius: 5px;
+  font: 11px var(--mono);
+}
+
+.wallet-dialog textarea {
+  resize: vertical;
+}
+
+.validator-box,
+.approval-box {
+  display: grid;
+  gap: 10px;
+  margin-top: 15px;
+  padding: 12px;
+  background: #0d141a;
+  border: 1px solid #273640;
+  border-radius: 7px;
+}
+
+.approval-box strong {
+  font-size: 11px;
+}
+
+.approval-box > span {
+  color: #9db2bd;
+  font: 9px var(--mono);
+  overflow-wrap: anywhere;
+}
+
+.wallet-dialog .form-action {
+  justify-self: start;
+}
+
+.wallet-dialog .submit {
+  width: 100%;
+  margin-top: 14px;
+}
+
+.wallet-notice {
+  margin: 12px 0 0;
+  color: #a7d7c4;
+}
+
+.validator-notice {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.wallet-connect-notice {
+  padding: 8px 10px;
+  background: #15251f;
+  border: 1px solid #294b3e;
+  border-radius: 6px;
+}
+
+.wallet-action-notice {
+  margin-top: 8px;
+  padding: 9px 10px;
+  color: #d3e5de;
+  background: #15251f;
+  border: 1px solid #294b3e;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+
+.wallet-foot {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin-top: 16px;
+  line-height: 1.5;
+  font-size: 9px;
+}
+
+@media (max-width: 560px) {
+  .wallet-dialog {
+    padding: 16px;
+  }
+  .wallet-form-grid {
+    grid-template-columns: 1fr;
+  }
+  .wallet-form-grid .wide {
+    grid-column: auto;
+  }
+}

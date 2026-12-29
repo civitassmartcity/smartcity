@@ -1,0 +1,125 @@
+.traffic-sensor {
+  position: absolute;
+  z-index: 5;
+  top: 66px;
+  left: 14px;
+  width: min(410px, calc(100% - 95px));
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border: 1px solid #30463f;
+  border-radius: 8px;
+  background: #101a1beF;
+  box-shadow: 0 7px 22px #0005;
+}
+
+.traffic-sensor-icon {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  color: #80d6b1;
+  background: #1b3c33;
+}
+
+.traffic-sensor.is-running .traffic-sensor-icon {
+  animation: sensor-pulse 1.3s ease-in-out infinite;
+}
+
+.traffic-sensor-copy {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+
+.traffic-sensor-copy strong {
+  color: #e5eee9;
+  font-size: 10px;
+}
+
+.traffic-sensor-copy span,
+.traffic-sensor-copy small {
+  color: #93a69e;
+  font: 8px var(--mono);
+}
+
+.traffic-sensor-copy span i {
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  margin: 0 5px 2px;
+  border-radius: 50%;
+  background: #e6aa57;
+}
+
+.traffic-sensor-copy small {
+  overflow: hidden;
+  color: #72c8a7;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.traffic-sensor-action,
+.traffic-sensor-reset {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 9px;
+  border: 1px solid #396c59;
+  border-radius: 6px;
+  color: #d6f6e8;
+  background: #1b4637;
+  font-size: 9px;
+}
+
+.traffic-sensor-progress {
+  flex: 0 0 auto;
+  padding: 6px 8px;
+  border: 1px solid #4a745e;
+  border-radius: 6px;
+  color: #a6e2c1;
+  background: #1d392b;
+  font: 8px var(--mono);
+}
+
+.traffic-sensor-action:hover,
+.traffic-sensor-reset:hover {
+  background: #245c47;
+}
+
+.traffic-sensor-action.stop {
+  border-color: #684949;
+  background: #402c2b;
+}
+
+.traffic-sensor-reset {
+  width: 28px;
+  padding: 6px;
+  color: #aab8b2;
+  background: #1a2424;
+}
+
+@keyframes sensor-pulse {
+  50% { box-shadow: 0 0 0 5px #56c79a20; }
+}
+
+@media (max-width: 650px) {
+  .traffic-sensor {
+    top: 64px;
+    left: 8px;
+    width: calc(100% - 68px);
+    gap: 7px;
+    padding: 7px;
+  }
+  .traffic-sensor-action {
+    max-width: 115px;
+    font-size: 8px;
+  }
+}

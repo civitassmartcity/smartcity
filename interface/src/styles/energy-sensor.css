@@ -1,0 +1,50 @@
+.energy-sensor {
+  position: absolute;
+  z-index: 6;
+  top: 66px;
+  left: 14px;
+  width: min(440px, calc(100% - 96px));
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #66522e;
+  border-radius: 9px;
+  color: #d9e4df;
+  background: #101a1bf2;
+  box-shadow: 0 7px 22px #0006;
+}
+
+.energy-sensor-heading { display: flex; align-items: center; gap: 9px; }
+.energy-sensor-heading > div { display: grid; flex: 1; gap: 3px; min-width: 0; }
+.energy-sensor-heading strong { color: #f2d39a; font-size: 10px; }
+.energy-sensor-heading small { color: #93a69e; font: 8px var(--mono); }
+.energy-sensor-icon { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 7px; color: #f5c56c; background: #493a21; }
+.energy-close, .energy-reset { display: inline-flex; align-items: center; gap: 5px; border: 0; color: #aab8b2; background: transparent; font-size: 9px; }
+.energy-health { display: flex; align-items: center; gap: 6px; color: #9db0a8; font-size: 9px; }
+.energy-health > span { margin-left: auto; color: #efca82; font-family: var(--mono); }
+.energy-health i { width: 7px; height: 7px; border-radius: 50%; background: #87928d; }
+.energy-health i.online { background: #61c99b; box-shadow: 0 0 8px #61c99b80; }
+.energy-health i.offline { background: #e17b70; }
+.energy-history { display: grid; gap: 4px; color: #9db0a8; font-size: 8px; }
+.energy-history > div { display: flex; align-items: end; gap: 4px; height: 32px; padding: 3px 0; border-bottom: 1px solid #30443e; }
+.energy-history i { flex: 1; min-width: 4px; border-radius: 2px 2px 0 0; background: linear-gradient(#f5c56c, #a67c39); }
+.energy-history small { color: #efca82; font: 8px var(--mono); }
+.energy-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.energy-fields label { display: grid; gap: 4px; color: #a9bdb5; font-size: 8px; }
+.energy-fields input { width: 100%; min-width: 0; padding: 7px; border: 1px solid #30443e; border-radius: 5px; color: #e5eee9; background: #0c1415; font: 10px var(--mono); }
+.energy-presets { display: flex; flex-wrap: wrap; gap: 5px; }
+.energy-presets button { padding: 5px 7px; border: 1px solid #34473f; border-radius: 5px; color: #a9bdb5; background: #15201e; font-size: 8px; }
+.energy-submit { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px; border: 1px solid #85662d; border-radius: 6px; color: #f8e5bf; background: #48391f; font-size: 9px; }
+.energy-submit:disabled { opacity: .55; }
+.energy-outage { justify-self: start; padding: 6px 8px; border: 1px solid #70463f; border-radius: 5px; color: #efaaa0; background: #30201e; font-size: 8px; }
+.energy-outage.restore { border-color: #396c59; color: #b8e6cf; background: #1b4033; }
+.energy-result { display: grid; gap: 4px; padding: 8px; border: 1px solid #4c674e; border-radius: 6px; background: #15251d; }
+.energy-result strong { color: #b9e3c2; font-size: 9px; }
+.energy-result span, .energy-result small { color: #9bb1a4; font: 8px var(--mono); overflow-wrap: anywhere; }
+.energy-error { margin: 0; color: #ffaaa2; font-size: 9px; }
+.energy-reset { justify-self: start; padding: 0; }
+
+@media (max-width: 650px) {
+  .energy-sensor { top: 64px; left: 8px; width: calc(100% - 66px); padding: 8px; gap: 7px; }
+  .energy-fields { grid-template-columns: 1fr; }
+}
