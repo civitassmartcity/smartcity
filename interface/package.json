@@ -1,0 +1,26 @@
+{
+  "name": "civitas-urban-chain",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "format": "prettier --write \"src/**/*.{js,jsx,css}\" \"../contracts/**/*.{js,json,sol}\" \"*.{json,md,yml,yaml}\""
+  },
+  "dependencies": {
+    "ethers": "^6.18.0",
+    "lucide-react": "^0.468.0",
+    "pixi.js": "^8.24.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "prettier": "^3.10.3",
+    "prettier-plugin-solidity": "^2.5.0",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.5"
+  }
+}
