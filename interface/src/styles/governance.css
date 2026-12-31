@@ -1,0 +1,73 @@
+.governance-wallet {
+  min-height: 42px;
+  margin: 0 14px;
+  padding: 10px 12px;
+  border: 1px solid #24373a;
+  border-radius: 7px;
+  background: #101d1e;
+}
+
+.proposal-form label:focus-within {
+  color: #a6e3c4;
+}
+
+.proposal-form input:focus-visible {
+  border-color: #63bb94;
+  outline: 2px solid rgb(99 187 148 / 18%);
+  outline-offset: 1px;
+}
+
+.proposal-form input::placeholder {
+  color: #5f727c;
+}
+
+.proposal-form button:disabled,
+.governance-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.48;
+}
+
+.governance-record {
+  gap: 12px;
+  padding: 12px 14px;
+}
+
+.governance-record > div:first-child code {
+  overflow-wrap: anywhere;
+  color: #75bfa1;
+  font-size: 9px;
+}
+
+.governance-record > div:first-child > span {
+  color: #93a5ad;
+  font-size: 9px;
+}
+
+.governance-record > strong {
+  align-self: center;
+  color: #a3d9bc;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.governance-actions {
+  justify-content: flex-end;
+}
+
+.governance-actions .form-action {
+  min-width: 58px;
+}
+
+@media (max-width: 720px) {
+  .governance-wallet {
+    margin: 0 10px;
+  }
+
+  .governance-record > strong {
+    justify-self: start;
+  }
+
+  .governance-actions {
+    justify-content: flex-start;
+  }
+}

@@ -54,6 +54,9 @@
 .header-actions { display: flex; align-items: center; gap: 10px; }
 .api-status, .activity-live { display: inline-flex; align-items: center; gap: 7px; color: #91a69f; font: 10px var(--mono); }
 .api-status i, .activity-live i { width: 7px; height: 7px; border-radius: 50%; background: #67d4a4; box-shadow: 0 0 9px #67d4a4; }
+.dashboard-nav { display: flex; gap: 5px; overflow-x: auto; margin: 0 0 20px; padding: 5px; border: 1px solid #25313a; border-radius: 9px; background: #10171d; }
+.dashboard-nav button { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 7px; padding: 9px 11px; border: 1px solid transparent; border-radius: 6px; color: #98a7ae; font-size: 10px; }
+.dashboard-nav button.active { border-color: #315743; color: #9ae2bd; background: #172a21; }
 .account-button { color: #cde4dc; background: #14231f; border-color: #28483d; font: 11px var(--mono); }
 .metrics-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 24px; }
 .metric-card { min-height: 134px; position: relative; padding: 16px; background: #111a22; border: 1px solid #26333b; border-radius: 10px; }

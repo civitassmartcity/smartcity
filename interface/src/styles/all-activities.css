@@ -1,0 +1,233 @@
+.all-activities-page {
+  display: grid;
+  gap: 16px;
+}
+
+.all-activities-heading,
+.all-activities-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.all-activities-kicker {
+  color: #7bcfae;
+  font: 9px var(--mono);
+  letter-spacing: 1px;
+}
+
+.all-activities-heading h1 {
+  margin: 7px 0 4px;
+  font: 700 27px "Manrope", sans-serif;
+}
+
+.all-activities-heading p {
+  margin: 0;
+  color: #8e9ba5;
+  font-size: 11px;
+}
+
+.all-activities-refresh {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 12px;
+  border: 1px solid #2b3b44;
+  border-radius: 7px;
+  color: #d3e0dc;
+  background: #121c23;
+  cursor: pointer;
+}
+
+.all-activities-spinning {
+  animation: all-activities-spin 0.8s linear infinite;
+}
+
+@keyframes all-activities-spin {
+  to { transform: rotate(360deg); }
+}
+
+.all-activities-toolbar {
+  padding: 11px;
+  border: 1px solid #24313a;
+  border-radius: 8px;
+  background: #10171e;
+}
+
+.all-activities-filters {
+  display: flex;
+  gap: 6px;
+}
+
+.all-activities-filters button {
+  padding: 7px 10px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: #9ba9b2;
+  background: transparent;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.all-activities-filters button.active {
+  border-color: #315642;
+  color: #91dfb8;
+  background: #173126;
+}
+
+.all-activities-toolbar input {
+  width: min(360px, 50%);
+  padding: 9px 11px;
+  border: 1px solid #2a3740;
+  border-radius: 6px;
+  outline: 0;
+  color: #e3ebe8;
+  background: #0d141a;
+  font-size: 10px;
+}
+
+.all-activities-count {
+  color: #91a0a9;
+  font: 10px var(--mono);
+}
+
+.all-activities-table-wrap {
+  overflow-x: auto;
+  border: 1px solid #24313a;
+  border-radius: 8px;
+  background: #10171e;
+}
+
+.all-activities-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.all-activities-table th {
+  padding: 12px 10px;
+  color: #7d8c96;
+  font: 9px var(--mono);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.all-activities-table td {
+  padding: 12px 10px;
+  border-top: 1px solid #222e37;
+  color: #bdc9ce;
+  font-size: 10px;
+  vertical-align: middle;
+}
+
+.all-activities-table td:first-child {
+  min-width: 250px;
+}
+
+.all-activities-table td:first-child small {
+  display: block;
+  max-width: 390px;
+  margin-top: 4px;
+  overflow: hidden;
+  color: #81909b;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.all-activities-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #8ed9b4;
+  font-weight: 600;
+}
+
+.all-activities-type svg {
+  color: #e7bd7b;
+}
+
+.all-activities-table td code {
+  color: #8fd4b4;
+  font: 9px var(--mono);
+}
+
+.all-activities-table td:nth-child(3) {
+  white-space: nowrap;
+}
+
+.all-activities-table td:nth-child(3) svg {
+  margin-right: 4px;
+  vertical-align: -2px;
+}
+
+.all-activities-accepted,
+.all-activities-pending {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.all-activities-accepted { color: #83d8ad; }
+.all-activities-pending { color: #ecc27d; }
+
+.all-activities-validate {
+  padding: 6px 9px;
+  border: 1px solid #315642;
+  border-radius: 5px;
+  color: #9ae2bc;
+  background: #173126;
+  cursor: pointer;
+}
+
+.all-activities-empty {
+  padding: 30px !important;
+  color: #8e9ba5 !important;
+  text-align: center;
+}
+
+.all-activities-error {
+  margin: 0;
+  color: #f0a89e;
+  font-size: 11px;
+}
+
+.all-activities-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: #a7b4bb;
+  font: 10px var(--mono);
+}
+
+.all-activities-pagination button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 11px;
+  border: 1px solid #2b3b44;
+  border-radius: 6px;
+  color: #d2e0da;
+  background: #121c23;
+  cursor: pointer;
+}
+
+.all-activities-pagination button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+@media (max-width: 700px) {
+  .all-activities-heading,
+  .all-activities-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .all-activities-toolbar input {
+    width: 100%;
+    box-sizing: border-box;
+  }
+}
