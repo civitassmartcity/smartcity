@@ -35,3 +35,4 @@ contract CityActorRegistry is Ownable {
     emit ActorStatusChanged(account, active);
   }
 }
+

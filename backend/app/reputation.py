@@ -1,5 +1,5 @@
 """Role-aware reputation score for urban event sources."""
-#(reliability, availability, history, certification)
+
 ROLE_WEIGHTS = {
     "sensor": (0.45, 0.30, 0.15, 0.10),
     "operator": (0.30, 0.25, 0.20, 0.25),
