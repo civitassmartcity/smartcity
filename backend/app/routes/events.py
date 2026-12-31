@@ -64,6 +64,11 @@ def validate_sensor_payload(payload: dict) -> None:
 
     for field_name, limit in SENSOR_FIELD_LIMITS.items():
         value = payload.get(field_name)
+        if isinstance(value, bool):
+            raise HTTPException(
+                status_code=422,
+                detail=f"Valeur de capteur non numérique pour {field_name}.",
+            )
         if isinstance(value, (int, float)) and (value < 0 or value > limit):
             raise HTTPException(
                 status_code=422,
@@ -97,6 +102,11 @@ def data_quality_score(domain: str, payload: dict, freshness_seconds: float) -> 
     return float(freshness + coverage + completeness + 15)
 
 
+def citizen_reward(actor_type: str, quality_score: float) -> int:
+    """Return the CIV amount approved by the API quality gate."""
+    return 5 if actor_type == "citizen" and quality_score >= 80 else 0
+
+
 @router.post("/events", status_code=202)
 async def ingest_event(event: SensorEvent):
     domain = event.domain.lower().strip()
@@ -114,7 +124,7 @@ async def ingest_event(event: SensorEvent):
     except ValueError as error:
         raise HTTPException(status_code=403, detail=str(error)) from error
 
-    reward = 5 if event.actor_type == "citizen" and quality_score >= 80 else 0
+    reward = citizen_reward(event.actor_type, quality_score)
     observed_at = event.observed_at
     if observed_at.tzinfo is None:
         observed_at = observed_at.replace(tzinfo=timezone.utc)
