@@ -1,1 +1,15 @@
+node_modules/
+dist/
+interface/node_modules/
+interface/dist/
+experiments/pixi-debug/profiles/
+.env
+*.log
+.env
+.venv/
 __pycache__/
+*.py[cod]
+contracts/node_modules/
+contracts/artifacts/
+contracts/cache/
+blockchain/besu/networkFiles/keys/
