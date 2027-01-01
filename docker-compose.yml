@@ -1,0 +1,167 @@
+name: civitas
+services:
+  besu1:
+    image: hyperledger/besu:26.12.1
+    container_name: smart-city-besu1
+    command:
+      - --data-path=/var/lib/besu
+      - --genesis-file=/config/genesis.json
+      - --node-private-key-file=/keys/key
+      - --p2p-interface=0.0.0.0
+      - --p2p-host=172.30.0.11
+      - --p2p-port=30303
+      - --rpc-http-enabled
+      - --rpc-http-host=0.0.0.0
+      - --rpc-http-port=8545
+      - --rpc-http-api=ETH,NET,WEB3,QBFT
+      - --host-allowlist=*
+      - --rpc-http-cors-origins=all
+    volumes:
+      - ./blockchain/besu/networkFiles/genesis.json:/config/genesis.json:ro
+      - ./blockchain/besu/networkFiles/keys/${VALIDATOR_1:?Run scripts/start.ps1 first}:/keys:ro
+      - besu1_data:/var/lib/besu
+    ports:
+      - "8545:8545"
+      - "8546:8545"
+      - "30303:30303/tcp"
+      - "30303:30303/udp"
+    networks:
+      besu-network:
+        ipv4_address: 172.30.0.11
+    restart: unless-stopped
+  besu2:
+    image: hyperledger/besu:26.12.1
+    container_name: smart-city-besu2
+    command:
+      - --data-path=/var/lib/besu
+      - --genesis-file=/config/genesis.json
+      - --node-private-key-file=/keys/key
+      - --p2p-interface=0.0.0.0
+      - --p2p-host=172.30.0.12
+      - --p2p-port=30303
+      - --bootnodes=enode://${BOOTNODE_PUBLIC_KEY:?Run scripts/start.ps1 first}@172.30.0.11:30303
+      - --rpc-http-enabled
+      - --rpc-http-host=0.0.0.0
+      - --rpc-http-port=8545
+      - --rpc-http-api=ETH,NET,WEB3,QBFT
+      - --host-allowlist=*
+      - --rpc-http-cors-origins=all
+    volumes:
+      - ./blockchain/besu/networkFiles/genesis.json:/config/genesis.json:ro
+      - ./blockchain/besu/networkFiles/keys/${VALIDATOR_2:?Run scripts/start.ps1 first}:/keys:ro
+      - besu2_data:/var/lib/besu
+    networks:
+      besu-network:
+        ipv4_address: 172.30.0.12
+    restart: unless-stopped
+  besu3:
+    image: hyperledger/besu:26.12.1
+    container_name: smart-city-besu3
+    command:
+      - --data-path=/var/lib/besu
+      - --genesis-file=/config/genesis.json
+      - --node-private-key-file=/keys/key
+      - --p2p-interface=0.0.0.0
+      - --p2p-host=172.30.0.13
+      - --p2p-port=30303
+      - --bootnodes=enode://${BOOTNODE_PUBLIC_KEY:?Run scripts/start.ps1 first}@172.30.0.11:30303
+      - --rpc-http-enabled
+      - --rpc-http-host=0.0.0.0
+      - --rpc-http-port=8545
+      - --rpc-http-api=ETH,NET,WEB3,QBFT
+      - --host-allowlist=*
+      - --rpc-http-cors-origins=all
+    volumes:
+      - ./blockchain/besu/networkFiles/genesis.json:/config/genesis.json:ro
+      - ./blockchain/besu/networkFiles/keys/${VALIDATOR_3:?Run scripts/start.ps1 first}:/keys:ro
+      - besu3_data:/var/lib/besu
+    networks:
+      besu-network:
+        ipv4_address: 172.30.0.13
+    restart: unless-stopped
+  besu4:
+    image: hyperledger/besu:26.12.1
+    container_name: smart-city-besu4
+    command:
+      - --data-path=/var/lib/besu
+      - --genesis-file=/config/genesis.json
+      - --node-private-key-file=/keys/key
+      - --p2p-interface=0.0.0.0
+      - --p2p-host=172.30.0.14
+      - --p2p-port=30303
+      - --bootnodes=enode://${BOOTNODE_PUBLIC_KEY:?Run scripts/start.ps1 first}@172.30.0.11:30303
+      - --rpc-http-enabled
+      - --rpc-http-host=0.0.0.0
+      - --rpc-http-port=8545
+      - --rpc-http-api=ETH,NET,WEB3,QBFT
+      - --host-allowlist=*
+      - --rpc-http-cors-origins=all
+    volumes:
+      - ./blockchain/besu/networkFiles/genesis.json:/config/genesis.json:ro
+      - ./blockchain/besu/networkFiles/keys/${VALIDATOR_4:?Run scripts/start.ps1 first}:/keys:ro
+      - besu4_data:/var/lib/besu
+    networks:
+      besu-network:
+        ipv4_address: 172.30.0.14
+    restart: unless-stopped
+  db:
+    image: postgres:16-alpine
+    container_name: civitas-db
+    environment:
+      POSTGRES_DB: civitas
+      POSTGRES_USER: civitas
+      POSTGRES_PASSWORD: civitas_local_dev
+    ports: ["127.0.0.1:5433:5432"]
+    volumes:
+      - civitas-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U civitas -d civitas"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    networks: [app-network]
+    restart: unless-stopped
+  api:
+    build: ./backend
+    container_name: civitas-api
+    environment:
+      IN_DOCKER: "1"
+      CORS_ORIGINS: "http://localhost:5173"
+      BESU_RPC_URL: "http://besu1:8545"
+      BESU_NODE_RPCS: "http://besu1:8545,http://besu2:8545,http://besu3:8545,http://besu4:8545"
+      DATABASE_URL: "postgresql+asyncpg://civitas:civitas_local_dev@db:5432/civitas"
+      BESU_SIGNER_PRIVATE_KEY: ${BESU_SIGNER_PRIVATE_KEY:-}
+      DECISION_LOG_ADDRESS: ${DECISION_LOG_ADDRESS:-}
+      CIVITAS_TOKEN_ADDRESS: ${CIVITAS_TOKEN_ADDRESS:-}
+      GOVERNANCE_ADDRESS: ${GOVERNANCE_ADDRESS:-}
+      ACTOR_REGISTRY_ADDRESS: ${ACTOR_REGISTRY_ADDRESS:-}
+      DEMO_SENSOR_ADDRESS: ${DEMO_SENSOR_ADDRESS:-}
+      DEMO_SENSOR_ID: ${DEMO_SENSOR_ID:-sensor-rbt-demo-001}
+      DEMO_SENSOR_PRIVATE_KEY: ${DEMO_SENSOR_PRIVATE_KEY:-}
+      URBAN_ASSET_ADDRESS: ${URBAN_ASSET_ADDRESS:-0x806FeB70Aa3CeA566db4575F5FAD61fFB2846279}
+      CERTIFIED_OPERATOR_ADDRESSES: ${CERTIFIED_OPERATOR_ADDRESSES:-}
+    ports: ["8000:8000"]
+    networks: [besu-network, app-network]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+  web:
+    build: ./interface
+    container_name: civitas-web
+    ports: ["5173:80"]
+    depends_on: [api]
+    networks: [app-network]
+    restart: unless-stopped
+networks:
+  besu-network:
+    external: true
+    name: smart-city-adaptive-blockchain_besu_network
+  app-network:
+    driver: bridge
+volumes:
+  civitas-postgres-data:
+  besu1_data:
+  besu2_data:
+  besu3_data:
+  besu4_data:
