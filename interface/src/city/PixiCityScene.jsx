@@ -1,4 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
+import { createCityScene } from "./pixi/createCityScene.js";
 
 const PixiCityScene = forwardRef(function PixiCityScene(
   { selected, alerts, onSelectAsset, onSelectSensor, onZoom },
@@ -26,14 +27,14 @@ const PixiCityScene = forwardRef(function PixiCityScene(
   useEffect(() => {
     let disposed = false;
     if (hostRef.current) hostRef.current.textContent = "Initialisation de la carte…";
-    import("./pixi/createCityScene.js").then(({ createCityScene }) => createCityScene(hostRef.current, {
+    createCityScene(hostRef.current, {
       selected: selectedRef.current,
       selectedRef,
       alerts: alertsRef.current,
       onSelectAsset: (tag) => callbacksRef.current.onSelectAsset(tag),
       onSelectSensor: (sensor) => callbacksRef.current.onSelectSensor?.(sensor),
       onZoom: (zoom) => callbacksRef.current.onZoom?.(zoom),
-    })).then((scene) => {
+    }).then((scene) => {
       if (disposed) {
         scene.destroy();
         return;

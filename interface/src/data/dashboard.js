@@ -1,4 +1,4 @@
-import { Activity, Building2, Coins, Layers3, Radio, Shield } from "lucide-react";
+import { Activity, Building2, Coins, FlaskConical, Layers3, Radio, Shield } from "lucide-react";
 
 // Display metadata only. Counts and latency are loaded from the live API.
 export const domains = [
@@ -6,6 +6,7 @@ export const domains = [
   { id: "energie", name: "Énergie", ticker: "ENE", color: "amber" },
   { id: "securite", name: "Sécurité", ticker: "SEC", color: "purple" },
   { id: "environnement", name: "Environnement", ticker: "ENV", color: "green" },
+  { label: "Études de cas", icon: FlaskConical },
 ];
 
 export const navigationItems = [

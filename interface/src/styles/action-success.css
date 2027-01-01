@@ -1,0 +1,78 @@
+.action-success-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(3 8 12 / 76%);
+  backdrop-filter: blur(5px);
+}
+
+.action-success-dialog {
+  position: relative;
+  width: min(100%, 390px);
+  padding: 30px;
+  border: 1px solid #355b4a;
+  border-radius: 15px;
+  color: #e6f0eb;
+  background: #111b20;
+  box-shadow: 0 28px 90px #000a;
+  text-align: center;
+  animation: toast-in 0.2s ease;
+}
+
+.action-success-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  padding: 6px;
+  border: 0;
+  color: #a4b2b9;
+  background: transparent;
+  cursor: pointer;
+}
+
+.action-success-icon {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  margin: 0 auto 16px;
+  border: 1px solid #397457;
+  border-radius: 50%;
+  color: #8ee1b6;
+  background: #183b2c;
+}
+
+.action-success-kicker {
+  margin: 0 0 7px;
+  color: #7bcfae;
+  font: 10px var(--mono);
+  letter-spacing: 1px;
+}
+
+.action-success-dialog h2 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.action-success-message {
+  margin: 12px 0 22px;
+  color: #b8c7c0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.action-success-button {
+  width: 100%;
+  padding: 11px 15px;
+  border: 0;
+  border-radius: 7px;
+  color: #08140e;
+  background: #7bcfae;
+  font-weight: 700;
+  cursor: pointer;
+}

@@ -63,7 +63,7 @@ export default function NetworkPanel({ domains, onSelectDomain, onNotice }) {
           <i className="live-dot" /> <strong>{Math.max(0, ...domains.map((item) => item.online_validators ?? 0))}/4</strong> validateurs QBFT en ligne
         </span>
         <span>
-          <Wifi size={12} /> QBFT partagé · latence RPC observée
+          <Wifi size={12} /> QBFT partagé · latences illustratives
         </span>
       </div>
     </section>

@@ -1,157 +1,430 @@
-import { useEffect, useState } from "react";
-import { Activity, BarChart3, Building2, Coins, FlaskConical, Radio, Vote } from "lucide-react";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { Check, ChevronRight, ExternalLink, Layers3 } from "lucide-react";
+import ActivityPanel from "./components/ActivityPanel.jsx";
 import AllActivities from "./components/AllActivities.jsx";
 import AssetRegistry from "./components/AssetRegistry.jsx";
 import CitizenEconomy from "./components/CitizenEconomy.jsx";
-import DomainStudySimulator from "./components/DomainStudySimulator.jsx";
+import EnergySensorControl from "./components/EnergySensorControl.jsx";
+const DomainStudySimulator = lazy(() => import("./components/DomainStudySimulator.jsx"));
 import GovernancePanel from "./components/GovernancePanel.jsx";
 import NetworkPanel from "./components/NetworkPanel.jsx";
+import PendingEventApprovalModal from "./components/PendingEventApprovalModal.jsx";
+import ActionSuccessModal from "./components/ActionSuccessModal.jsx";
+import PageHeading from "./components/PageHeading.jsx";
+import Sidebar from "./components/Sidebar.jsx";
 import StatsGrid from "./components/StatsGrid.jsx";
-import CityMap from "./city/CityMap.jsx";
+import TopBar from "./components/TopBar.jsx";
+const CityMap = lazy(() => import("./city/CityMap.jsx"));
 import WalletWorkbench from "./components/WalletWorkbench.jsx";
+import { formatNumber } from "./data/dashboard.js";
+import { useUrbanDashboard } from "./hooks/useUrbanDashboard.js";
 
-const API = import.meta.env.VITE_API_URL || "http://localhost:8000";
-const DOMAIN_COLORS = { mobilite: "blue", energie: "amber", securite: "purple", environnement: "green" };
-const PAGES = [
-  { id: "overview", title: "Vue d’ensemble", icon: BarChart3 },
-  { id: "activities", title: "Activité", icon: Activity },
-  { id: "network", title: "Réseaux", icon: Radio },
-  { id: "assets", title: "Infrastructures", icon: Building2 },
-  { id: "economy", title: "Économie CIV", icon: Coins },
-  { id: "studies", title: "Études de cas", icon: FlaskConical },
-  { id: "governance", title: "Gouvernance", icon: Vote },
-];
+const SHOW_ENERGY_CASE_ONLY = false;
 
-function shortAddress(address) {
-  return address.slice(0, 6) + "…" + address.slice(-4);
+function CitySection({ selectedAsset, onSelectAsset, alerts, onAlert, onOpenMap, account, onSensorAction }) {
+  return (
+    <>
+      <div className="section-title">
+        <div>
+          <span className="section-icon">
+            <Layers3 size={16} />
+          </span>
+          <div>
+            <h2>Votre ville, en un coup d’œil</h2>
+            <p>Infrastructures et données connectées en temps réel.</p>
+          </div>
+        </div>
+        <button className="view-all" onClick={onOpenMap}>
+          Jumeau numérique <ChevronRight size={15} />
+        </button>
+      </div>
+
+      <section className="map-card">
+        <Suspense fallback={<div className="map-loading">Chargement de la carte urbaine...</div>}>
+          <CityMap
+            selected={selectedAsset}
+            onSelectAsset={onSelectAsset}
+            alerts={alerts}
+            onAlert={onAlert}
+            account={account}
+            onSensorAction={onSensorAction}
+          />
+        </Suspense>
+        {selectedAsset && (
+          <button
+            className="asset-toast"
+            onClick={() => onSelectAsset("")}
+            aria-label="Fermer la fiche de l’actif"
+          >
+            <i className="asset-toast-dot" />
+            <span>
+              <strong>Actif · prototype</strong>
+              <small>{selectedAsset} · référence ERC-721</small>
+            </span>
+            <span className="asset-view">
+              Voir l’actif <ExternalLink size={12} />
+            </span>
+          </button>
+        )}
+      </section>
+    </>
+  );
+}
+
+function AppToast({ message }) {
+  if (!message) {
+    return null;
+  }
+
+  return (
+    <div className="toast" role="status" aria-live="polite">
+      <span className="toast-icon">
+        <Check size={15} />
+      </span>
+      {message}
+    </div>
+  );
 }
 
 export default function App() {
-  const [account, setAccount] = useState("");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [walletOpen, setWalletOpen] = useState(false);
-  const [notice, setNotice] = useState("");
-  const [view, setView] = useState("overview");
-  const [selectedAsset, setSelectedAsset] = useState("");
-  const [selectedDomain, setSelectedDomain] = useState("");
-  const [metrics, setMetrics] = useState(null);
-  const [events, setEvents] = useState([]);
-  const [networks, setNetworks] = useState([]);
-  const [apiState, setApiState] = useState("Connexion API en attente");
-  const [refreshing, setRefreshing] = useState(false);
+  const [walletMode, setWalletMode] = useState("event");
+  const [walletAddress, setWalletAddress] = useState("");
+  const [appEntered, setAppEntered] = useState(false);
+  const [civBalance, setCivBalance] = useState(null);
+  const [walletConnecting, setWalletConnecting] = useState(false);
+  const [walletReady, setWalletReady] = useState(false);
+  const [walletError, setWalletError] = useState("");
+  const [approvalEvent, setApprovalEvent] = useState(null);
+  const [successMessage, setSuccessMessage] = useState("");
+  const dashboard = useUrbanDashboard();
 
-  async function connectWallet() {
-    if (!window.ethereum) throw new Error("MetaMask doit être installé.");
-    const [connected] = await window.ethereum.request({ method: "eth_requestAccounts" });
-    const chainId = await window.ethereum.request({ method: "eth_chainId" });
-    if (Number(BigInt(chainId)) !== 1337) throw new Error("Sélectionne Civitas Besu local (chain ID 1337).");
-    setAccount(connected);
-    setNotice("");
-  }
+  useEffect(() => {
+    const ethereum = window.ethereum;
+    if (!ethereum) {
+      setWalletReady(true);
+      return undefined;
+    }
+    ethereum.request({ method: "eth_accounts" }).then(async (accounts) => {
+      const chainId = await ethereum.request({ method: "eth_chainId" });
+      if (Number(BigInt(chainId)) === 1337 && accounts[0]) setWalletAddress(accounts[0]);
+    }).catch(() => {}).finally(() => setWalletReady(true));
+    const onAccountsChanged = async (accounts) => {
+      try {
+        const chainId = await ethereum.request({ method: "eth_chainId" });
+        const isCivitasNetwork = Number(BigInt(chainId)) === 1337;
+        setWalletAddress(isCivitasNetwork ? accounts[0] || "" : "");
+        if (!isCivitasNetwork || !accounts[0]) setAppEntered(false);
+      } catch {
+        setWalletAddress("");
+        setAppEntered(false);
+      }
+    };
+    const onChainChanged = (chainId) => {
+      if (Number(BigInt(chainId)) !== 1337) {
+        setWalletAddress("");
+        setAppEntered(false);
+      }
+      else ethereum.request({ method: "eth_accounts" }).then((accounts) => setWalletAddress(accounts[0] || ""));
+    };
+    ethereum.on?.("accountsChanged", onAccountsChanged);
+    ethereum.on?.("chainChanged", onChainChanged);
+    return () => {
+      ethereum.removeListener?.("accountsChanged", onAccountsChanged);
+      ethereum.removeListener?.("chainChanged", onChainChanged);
+    };
+  }, []);
 
-  async function refreshDashboard() {
-    setRefreshing(true);
-    try {
-      const responses = await Promise.all([
-        fetch(API + "/api/metrics"),
-        fetch(API + "/api/events?limit=8"),
-        fetch(API + "/api/networks"),
-      ]);
-      const bodies = await Promise.all(responses.map((response) => response.json()));
-      const failed = responses.findIndex((response) => !response.ok);
-      if (failed >= 0) throw new Error(bodies[failed].detail || "API indisponible");
-      setMetrics(bodies[0]);
-      setEvents(bodies[1].items || []);
-      setNetworks((bodies[2] || []).map((domain) => ({
-        ...domain,
-        color: DOMAIN_COLORS[domain.id] || "blue",
-        latency: domain.latency_ms,
-      })));
-      setApiState("Données API en direct");
-    } catch {
-      setApiState("API indisponible · démarre les services Civitas");
-    } finally {
-      setRefreshing(false);
+  useEffect(() => {
+    if (!walletAddress) {
+      setCivBalance(null);
+      return undefined;
+    }
+    let active = true;
+    const loadBalance = async () => {
+      try {
+        const response = await fetch(`http://localhost:8000/api/economy/balance?address=${encodeURIComponent(walletAddress)}`);
+        const body = await response.json();
+        if (response.ok && active) setCivBalance(body.balance);
+      } catch {
+        if (active) setCivBalance(null);
+      }
+    };
+    loadBalance();
+    const timer = window.setInterval(loadBalance, 10_000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [walletAddress]);
+
+  function navigateTo(section) {
+    dashboard.setSection(section);
+    setMobileMenuOpen(false);
+
+    if (section !== "Vue d’ensemble") {
+      dashboard.showNotice(`${section} · vue synthèse active`);
     }
   }
 
-  useEffect(() => {
-    if (!account) return undefined;
-    void refreshDashboard();
-    const timer = window.setInterval(() => void refreshDashboard(), 10_000);
-    const onAccountsChanged = (accounts) => {
-      setAccount(accounts[0] || "");
-      setWalletOpen(false);
-    };
-    window.ethereum?.on?.("accountsChanged", onAccountsChanged);
-    return () => {
-      window.clearInterval(timer);
-      window.ethereum?.removeListener?.("accountsChanged", onAccountsChanged);
-    };
-  }, [account]);
+  function selectDomain(domain) {
+    dashboard.setDomain(domain);
+    dashboard.showNotice(`Filtre ${domain} activé`);
+  }
 
-  if (!account) {
+  function toggleFilter() {
+    dashboard.setFilterOpen((isOpen) => !isOpen);
+    dashboard.setDomain("Tous les domaines");
+  }
+
+  function openWallet(mode = "event") {
+    setWalletMode(mode);
+    setWalletOpen(true);
+  }
+
+  async function connectWallet() {
+    if (!window.ethereum) {
+      setWalletError("MetaMask n’est pas détecté. Installe ou active l’extension, puis recharge cette page.");
+      return;
+    }
+    setWalletConnecting(true);
+    setWalletError("");
+    try {
+      // Request the wallet permission first so MetaMask can show its account
+      // selector on the entry screen, including after a page refresh.
+      await window.ethereum.request({
+        method: "wallet_requestPermissions",
+        params: [{ eth_accounts: {} }],
+      });
+      const accounts = await window.ethereum.request({ method: "eth_accounts" });
+      let chainId = await window.ethereum.request({ method: "eth_chainId" });
+      if (Number(BigInt(chainId)) !== 1337) {
+        try {
+          await window.ethereum.request({
+            method: "wallet_switchEthereumChain",
+            params: [{ chainId: "0x539" }],
+          });
+        } catch (error) {
+          if (error.code === 4902) {
+            throw new Error("Ajoute Civitas Besu local dans MetaMask (chain ID 1337), puis reconnecte.");
+          }
+          throw error;
+        }
+        chainId = await window.ethereum.request({ method: "eth_chainId" });
+      }
+      if (Number(BigInt(chainId)) !== 1337) throw new Error("Sélectionne Civitas Besu local dans MetaMask.");
+      const selectedAccount = accounts[0] || "";
+      if (!selectedAccount) throw new Error("Choisis un compte MetaMask autorisé pour Civitas.");
+      setWalletAddress(selectedAccount);
+      setAppEntered(true);
+      setWalletError("");
+    } catch (error) {
+      setWalletError(error.message || "Connexion MetaMask refusée.");
+    } finally {
+      setWalletConnecting(false);
+    }
+  }
+
+  function handleWalletButton() {
+    if (!walletAddress) void connectWallet();
+    else openWallet("event");
+  }
+
+  if (!walletReady) {
+    return <div className="wallet-entry"><p>Vérification de MetaMask…</p></div>;
+  }
+
+  if (!appEntered || !walletAddress) {
     return (
-      <main className="connect-screen">
-        <section className="connect-card">
-          <span className="eyebrow">RÉSEAU URBAIN · QBFT</span>
-          <div className="connect-mark"><Building2 size={26} /></div>
-          <h1>Civitas</h1>
-          <p>Connecte ton portefeuille au réseau Besu local pour ouvrir les services de la ville.</p>
-          <button className="primary-button" onClick={() => connectWallet().catch((error) => setNotice(error.message))}>Connecter MetaMask</button>
-          {notice && <p className="connect-error" role="alert">{notice}</p>}
-          <small>Réseau requis : Civitas Besu local · chain ID 1337</small>
+      <main className="wallet-entry">
+        <section className="wallet-entry-card">
+          <span className="wallet-entry-mark">C</span>
+          <p className="wallet-entry-kicker">CIVITAS · SMART CITY</p>
+          <h1>Connexion à Civitas</h1>
+          <p className="wallet-entry-copy">
+            Connecte MetaMask au réseau Civitas Besu local pour accéder au tableau de bord et aux services urbains.
+          </p>
+          <div className="wallet-entry-network"><span>Réseau requis</span><strong>Civitas Besu local · chain ID 1337</strong></div>
+          <button className="wallet-entry-connect" onClick={connectWallet} disabled={walletConnecting}>
+            {walletConnecting ? "Connexion à MetaMask…" : "Connecter MetaMask et entrer"}
+          </button>
+          {walletError && <p className="wallet-entry-error" role="alert">{walletError}</p>}
         </section>
       </main>
     );
   }
 
-  function renderPage() {
-    if (view === "activities") return <AllActivities key={selectedDomain} initialDomain={selectedDomain} />;
-    if (view === "network") return <NetworkPanel domains={networks} onSelectDomain={(name) => { setSelectedDomain(name); setView("activities"); }} onNotice={() => { setNotice("Actualisation des domaines demandée."); void refreshDashboard(); }} />;
-    if (view === "assets") return <AssetRegistry />;
-    if (view === "economy") return <CitizenEconomy account={account} />;
-    if (view === "studies") return <DomainStudySimulator />;
-    if (view === "governance") return <GovernancePanel account={account} />;
-    return (
-      <>
-        <StatsGrid metrics={metrics || {}} />
-        <section className="city-section">
-          <div className="section-heading">
-            <div><h2>Jumeau numérique urbain</h2><p>Carte interactive, infrastructures et capteurs connectés.</p></div>
-            <button className="refresh-button" disabled={refreshing} onClick={() => void refreshDashboard()}>Actualiser</button>
-          </div>
-          <div className="city-card"><CityMap selected={selectedAsset} onSelectAsset={setSelectedAsset} onSensorAction={(message) => { setNotice(message); void refreshDashboard(); }} /></div>
-        </section>
-        <section className="activity-card">
-          <div className="section-heading"><div><h2>Activité récente</h2><p>{events.length} événement(s) récents</p></div><button className="refresh-button" onClick={() => setView("activities")}>Voir l’historique</button></div>
-          {events.length ? <div className="activity-list">{events.map((event, index) => (
-            <article className="activity-row" key={event.id || event.actor_id + index}>
-              <span className="activity-domain"><Radio size={14} /></span>
-              <div><strong>{event.title || "Événement " + event.domain}</strong><small>{event.actor_id} · {event.asset_id} · {event.consensus}</small></div>
-              <span className={"chain-pill " + (event.chain_status || "pending")}>{event.chain_status || "en attente"}</span>
-            </article>
-          ))}</div> : <p className="empty-activity">Aucun événement chargé depuis l’API.</p>}
-        </section>
-      </>
-    );
-  }
-
   return (
-    <main className="dashboard-shell">
-      <header className="dashboard-header">
-        <div><span className="eyebrow">CIVITAS · RÉSEAU URBAIN QBFT</span><h1>{PAGES.find((page) => page.id === view)?.title}</h1></div>
-        <div className="header-actions">
-          <span className="api-status"><i />{apiState}</span>
-          <button className="account-button" onClick={() => connectWallet().catch((error) => setNotice(error.message))}>{shortAddress(account)}</button>
-          <button className="primary-button" onClick={() => setWalletOpen(true)}>Soumettre un événement</button>
+    <div className="app-shell">
+      <Sidebar
+        activeSection={dashboard.section}
+        domains={dashboard.networkDomains}
+        isOpen={mobileMenuOpen}
+        onNavigate={navigateTo}
+        onSelectDomain={selectDomain}
+        onNotice={dashboard.showNotice}
+      />
+
+      <main className="main">
+        <TopBar
+          section={dashboard.section}
+          status={dashboard.status}
+          civBalance={civBalance}
+          walletConnecting={walletConnecting}
+          onMenuClick={() => setMobileMenuOpen((isOpen) => !isOpen)}
+          onAlert={() => openWallet("alert")}
+          onWallet={handleWalletButton}
+          walletAddress={walletAddress}
+          onNotice={dashboard.showNotice}
+        />
+
+        <div className="page-content">
+          {!SHOW_ENERGY_CASE_ONLY && dashboard.section !== "Toutes les activités" && (
+            <PageHeading
+              filterOpen={dashboard.filterOpen}
+              onFilter={toggleFilter}
+              onAlert={() => openWallet("alert")}
+            />
+          )}
+
+          {dashboard.section === "Vue d’ensemble" && SHOW_ENERGY_CASE_ONLY && (
+            <div className="energy-case-page">
+              <section className="energy-case-intro">
+                <span className="eyebrow">ÉTUDE DE CAS · DOMAINE ÉNERGIE</span>
+                <h1>Surveillance des compteurs intelligents</h1>
+                <p>Compare une mesure à son historique, repère une anomalie et suis la validation adaptative jusqu’à Besu.</p>
+              </section>
+              <EnergySensorControl
+                sensorId="ENE-004"
+                onAction={(message) => {
+                  dashboard.refresh();
+                  setSuccessMessage(message);
+                }}
+              />
+              <ActivityPanel
+                events={dashboard.events}
+                alerts={dashboard.alerts}
+                pendingEvents={dashboard.pendingEvents}
+                onValidate={setApprovalEvent}
+                filterOpen={dashboard.filterOpen}
+                selectedDomain={dashboard.domain}
+                onFilterToggle={() => dashboard.setFilterOpen((isOpen) => !isOpen)}
+                onDomainSelect={dashboard.setDomain}
+                onNotice={dashboard.showNotice}
+                onViewAll={() => dashboard.setSection("Toutes les activités")}
+              />
+            </div>
+          )}
+
+          {dashboard.section === "Vue d’ensemble" && !SHOW_ENERGY_CASE_ONLY && (
+            <>
+              <StatsGrid metrics={dashboard.metrics} />
+              <CitySection
+                selectedAsset={dashboard.selectedAsset}
+                onSelectAsset={dashboard.setSelectedAsset}
+                alerts={dashboard.alerts}
+                onAlert={() => openWallet("alert")}
+                account={walletAddress}
+                onSensorAction={(message) => {
+                  dashboard.refresh();
+                  setSuccessMessage(message);
+                }}
+                onOpenMap={() => navigateTo("Jumeau numérique")}
+              />
+              <div className="bottom-grid">
+                <ActivityPanel
+                  events={dashboard.events}
+                  alerts={dashboard.alerts}
+                  pendingEvents={dashboard.pendingEvents}
+                  onValidate={setApprovalEvent}
+                  filterOpen={dashboard.filterOpen}
+                  selectedDomain={dashboard.domain}
+                  onFilterToggle={() => dashboard.setFilterOpen((isOpen) => !isOpen)}
+                  onDomainSelect={dashboard.setDomain}
+                  onNotice={dashboard.showNotice}
+                  onViewAll={() => dashboard.setSection("Toutes les activités")}
+                />
+                <NetworkPanel
+                  domains={dashboard.networkDomains}
+                  onSelectDomain={selectDomain}
+                  onNotice={dashboard.showNotice}
+                />
+              </div>
+            </>
+          )}
+
+          {!SHOW_ENERGY_CASE_ONLY && dashboard.section === "Jumeau numérique" && (
+            <CitySection
+              selectedAsset={dashboard.selectedAsset}
+              onSelectAsset={dashboard.setSelectedAsset}
+              alerts={dashboard.alerts}
+              onAlert={() => openWallet("alert")}
+              account={walletAddress}
+              onSensorAction={(message) => {
+                dashboard.refresh();
+                setSuccessMessage(message);
+              }}
+              onOpenMap={() => navigateTo("Jumeau numérique")}
+            />
+          )}
+          {dashboard.section === "Infrastructures" && <AssetRegistry />}
+          {dashboard.section === "Toutes les activités" && (
+            <AllActivities onValidate={setApprovalEvent} />
+          )}
+          {dashboard.section === "Réseaux & nœuds" && (
+            <NetworkPanel
+              domains={dashboard.networkDomains}
+              onSelectDomain={selectDomain}
+              onNotice={dashboard.showNotice}
+            />
+          )}
+          {dashboard.section === "Gouvernance" && <GovernancePanel account={walletAddress} />}
+          {dashboard.section === "Économie citoyenne" && <CitizenEconomy account={walletAddress} />}
+          {dashboard.section === "Études de cas" && <DomainStudySimulator />}
+
+          <footer className="footer">
+            <span>
+              © 2026 CIVITAS <i>·</i> Consensus applicatif · état Besu mesuré
+            </span>
+            <span>
+              <i className="live-dot" /> {dashboard.status}
+              <i className="footer-sep">·</i>
+              <a href="http://localhost:8000/docs" target="_blank" rel="noreferrer">
+                API <ExternalLink size={10} />
+              </a>
+              <i className="footer-sep">·</i>
+              {dashboard.blockNumber === null
+                ? "Bloc —"
+                : `Bloc #${formatNumber(dashboard.blockNumber)}`}
+            </span>
+          </footer>
         </div>
-      </header>
-      <nav className="dashboard-nav" aria-label="Pages Civitas">
-        {PAGES.map(({ id, title, icon: Icon }) => <button key={id} className={view === id ? "active" : ""} onClick={() => setView(id)}><Icon size={14} />{title}</button>)}
-      </nav>
-      {renderPage()}
-      {notice && <div className="dashboard-notice" role="status"><span>{notice}</span><button onClick={() => setNotice("")}>Fermer</button></div>}
-      {walletOpen && <WalletWorkbench account={account} initialMode="event" onClose={() => setWalletOpen(false)} onComplete={(message) => { setNotice(message); setWalletOpen(false); void refreshDashboard(); }} />}
-    </main>
+      </main>
+
+      <AppToast message={dashboard.notice} />
+      {walletOpen && (
+        <WalletWorkbench
+          initialMode={walletMode}
+          account={walletAddress}
+          onClose={() => setWalletOpen(false)}
+          onComplete={(message) => {
+            dashboard.refresh();
+            setSuccessMessage(message || "Action enregistrée dans Civitas");
+          }}
+        />
+      )}
+      {approvalEvent && (
+        <PendingEventApprovalModal
+          event={approvalEvent}
+          account={walletAddress}
+          onClose={() => setApprovalEvent(null)}
+          onComplete={(message) => {
+            dashboard.refresh();
+            setSuccessMessage(message);
+          }}
+        />
+      )}
+      {successMessage && (
+        <ActionSuccessModal message={successMessage} onClose={() => setSuccessMessage("")} />
+      )}
+    </div>
   );
 }

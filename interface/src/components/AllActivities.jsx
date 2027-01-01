@@ -1,38 +1,52 @@
 import { useEffect, useMemo, useState } from "react";
-import { Activity, Check, ChevronLeft, ChevronRight, Clock3, RefreshCw } from "lucide-react";
+import { Activity, AlertTriangle, Check, ChevronLeft, ChevronRight, Clock3, RefreshCw } from "lucide-react";
 import "../styles/all-activities.css";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:8000";
-const FILTERS = ["Tout", "En attente", "Ancrés"];
 
-function makeRows(events, pending) {
-  const accepted = events.map((event) => ({
-    id: "event-" + event.id,
-    timestamp: Date.parse(event.accepted_at) || 0,
-    actor: event.actor_id,
-    title: event.title || "Événement " + event.domain,
-    detail: event.detail || event.domain + " · " + event.asset_id,
-    status: event.chain_status || "pending",
-    pending: false,
-    hash: event.chain_tx_hash || "",
-  }));
-  const waiting = pending.map((item) => ({
-    id: "pending-" + item.id,
-    timestamp: Date.parse(item.created_at) || 0,
-    actor: item.event.actor_id,
-    title: "Événement " + item.event.domain,
-    detail: item.event.asset_id + " · " + JSON.stringify(item.event.payload),
-    status: item.approval_count + "/" + item.approval_threshold + " signatures",
-    pending: true,
-    hash: "",
-  }));
-  return [...accepted, ...waiting].sort((a, b) => b.timestamp - a.timestamp);
+function makeActivityRows(events, alerts, pending) {
+  return [
+    ...events.map((event) => ({
+      id: `event-${event.id}`,
+      kind: "Événement",
+      timestamp: Date.parse(event.accepted_at) || 0,
+      actor: event.actor_id,
+      title: event.title || `Événement ${event.domain}`,
+      detail: event.detail || event.domain,
+      status: event.chain_status || "Accepté",
+      hash: event.chain_tx_hash || "",
+      raw: event,
+    })),
+    ...alerts.map((alert) => ({
+      id: `alert-${alert.id}`,
+      kind: "Alerte",
+      timestamp: Date.parse(alert.created_at) || 0,
+      actor: alert.source_actor,
+      title: `Alerte ${alert.severity || "urbaine"}`,
+      detail: `${alert.zone} · ${alert.message}`,
+      status: alert.chain_status || "Acceptée",
+      hash: alert.chain_tx_hash || "",
+      raw: alert,
+    })),
+    ...pending.map((item) => ({
+      id: `pending-${item.id}`,
+      kind: item.kind === "alert" ? "Alerte en attente" : "Événement en attente",
+      timestamp: Date.parse(item.created_at) || 0,
+      actor: item.event.actor_id,
+      title: item.kind === "alert" ? `Alerte ${item.event.payload.severity}` : `Événement ${item.event.domain}`,
+      detail: `${item.event.asset_id} · ${JSON.stringify(item.event.payload)}`,
+      status: `${item.approval_count}/${item.approval_threshold} signatures`,
+      hash: "",
+      raw: item,
+    })),
+  ].sort((first, second) => second.timestamp - first.timestamp);
 }
 
-export default function AllActivities({ initialDomain = "" }) {
+export default function AllActivities({ onValidate }) {
   const [events, setEvents] = useState([]);
+  const [alerts, setAlerts] = useState([]);
   const [pending, setPending] = useState([]);
-  const [filter, setFilter] = useState(initialDomain || "Tout");
+  const [filter, setFilter] = useState("Tout");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [error, setError] = useState("");
@@ -41,83 +55,119 @@ export default function AllActivities({ initialDomain = "" }) {
   async function refresh() {
     setLoading(true);
     try {
-      const [eventResponse, pendingResponse] = await Promise.all([
-        fetch(API + "/api/events?limit=200"),
-        fetch(API + "/api/events/pending"),
+      const responses = await Promise.all([
+        fetch(`${API}/api/events?limit=200`),
+        fetch(`${API}/api/alerts`),
+        fetch(`${API}/api/events/pending`),
       ]);
-      const [eventBody, pendingBody] = await Promise.all([
-        eventResponse.json(),
-        pendingResponse.json(),
-      ]);
-      if (!eventResponse.ok) throw new Error(eventBody.detail || "Lecture des événements impossible.");
-      if (!pendingResponse.ok) throw new Error(pendingBody.detail || "Lecture des validations en attente impossible.");
-      setEvents(eventBody.items || []);
-      setPending(pendingBody.items || []);
+      const bodies = await Promise.all(responses.map((response) => response.json()));
+      const failed = responses.findIndex((response) => !response.ok);
+      if (failed >= 0) throw new Error(bodies[failed].detail || "Impossible de charger l’historique.");
+      setEvents(bodies[0].items || []);
+      setAlerts(bodies[1].items || []);
+      setPending(bodies[2].items || []);
       setError("");
-    } catch (reason) {
-      setError(reason.message || "API Civitas inaccessible.");
+    } catch (requestError) {
+      setError(requestError.message || "Impossible de charger l’historique.");
     } finally {
       setLoading(false);
     }
   }
 
   useEffect(() => {
-    void refresh();
-    const timer = window.setInterval(() => void refresh(), 10_000);
+    refresh();
+    const timer = window.setInterval(refresh, 10_000);
     return () => window.clearInterval(timer);
   }, []);
 
-  const rows = useMemo(() => {
-    const query = search.trim().toLocaleLowerCase("fr-FR");
-    return makeRows(events, pending).filter((row) => {
-      if (filter === "En attente" && !row.pending) return false;
-      if (filter === "Ancrés" && (row.pending || row.status !== "confirmed")) return false;
-      if (filter && !FILTERS.includes(filter)) {
-        const needle = filter.toLocaleLowerCase("fr-FR");
-        if (!(row.title + " " + row.detail).toLocaleLowerCase("fr-FR").includes(needle)) return false;
-      }
-      return !query || (row.actor + " " + row.title + " " + row.detail + " " + row.status).toLocaleLowerCase("fr-FR").includes(query);
+  const activities = useMemo(() => {
+    const rows = makeActivityRows(events, alerts, pending);
+    const normalizedSearch = search.trim().toLocaleLowerCase("fr-FR");
+    return rows.filter((row) => {
+      const matchesKind = filter === "Tout"
+        || (filter === "Événements" && row.kind.startsWith("Événement"))
+        || (filter === "Alertes" && row.kind.startsWith("Alerte"));
+      const searchable = `${row.actor} ${row.title} ${row.detail} ${row.status}`.toLocaleLowerCase("fr-FR");
+      return matchesKind && (!normalizedSearch || searchable.includes(normalizedSearch));
     });
-  }, [events, pending, filter, search]);
+  }, [events, alerts, pending, filter, search]);
   const pageSize = 20;
-  const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
-  const currentPage = Math.min(page, pageCount);
-  const visibleRows = rows.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  const pageCount = Math.max(1, Math.ceil(activities.length / pageSize));
+  const visiblePage = Math.min(page, pageCount);
+  const pageActivities = activities.slice((visiblePage - 1) * pageSize, visiblePage * pageSize);
 
   return (
     <section className="all-activities-page">
       <header className="all-activities-heading">
-        <div><span className="all-activities-kicker">HISTORIQUE CIVITAS</span><h1>Activité du réseau</h1><p>Événements acceptés et validations applicatives en attente.</p></div>
-        <button className="all-activities-refresh" disabled={loading} onClick={() => void refresh()}><RefreshCw size={14} className={loading ? "all-activities-spinning" : ""} /> Actualiser</button>
+        <div>
+          <span className="all-activities-kicker">CIVITAS · HISTORIQUE</span>
+          <h1>Toutes les activités</h1>
+          <p>Événements, alertes et demandes de validation triés du plus récent au plus ancien.</p>
+        </div>
+        <button className="all-activities-refresh" onClick={refresh} disabled={loading}>
+          <RefreshCw size={15} className={loading ? "all-activities-spinning" : ""} />
+          Actualiser
+        </button>
       </header>
+
       <div className="all-activities-toolbar">
         <div className="all-activities-filters">
-          {FILTERS.map((item) => <button key={item} className={filter === item ? "active" : ""} onClick={() => { setFilter(item); setPage(1); }}>{item}</button>)}
+          {["Tout", "Événements", "Alertes"].map((option) => (
+            <button className={filter === option ? "active" : ""} key={option} onClick={() => { setFilter(option); setPage(1); }}>
+              {option}
+            </button>
+          ))}
         </div>
-        <input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Rechercher un acteur, actif ou événement" />
-        <span className="all-activities-count">{rows.length} résultat(s)</span>
+        <input
+          value={search}
+          onChange={(event) => { setSearch(event.target.value); setPage(1); }}
+          placeholder="Rechercher un acteur, un actif ou un message"
+          aria-label="Rechercher dans les activités"
+        />
       </div>
-      {error && <p className="all-activities-error" role="status">{error}</p>}
+
+      {error && <p className="all-activities-error" role="alert">{error}</p>}
+      <div className="all-activities-count">
+        {activities.length} activité(s) · page {visiblePage}/{pageCount}
+      </div>
       <div className="all-activities-table-wrap">
         <table className="all-activities-table">
-          <thead><tr><th>Événement / actif</th><th>Acteur</th><th>État</th><th>Horodatage</th></tr></thead>
+          <thead><tr><th>Type et détail</th><th>Acteur</th><th>Date et heure</th><th>État</th><th>Transaction Besu</th><th>Action</th></tr></thead>
           <tbody>
-            {visibleRows.length === 0 ? <tr><td className="all-activities-empty" colSpan={4}>Aucun événement pour ce filtre.</td></tr> : visibleRows.map((row) => (
-              <tr key={row.id}>
-                <td><span className="all-activities-type"><Activity size={13} />{row.title}</span><small>{row.detail}</small></td>
-                <td><code>{row.actor}</code></td>
-                <td>{row.pending ? <span className="all-activities-pending">{row.status}</span> : <span className="all-activities-accepted"><Check size={12} />{row.status}{row.hash ? " · " + row.hash.slice(0, 12) + "…" : ""}</span>}</td>
-                <td><Clock3 size={12} /> {row.timestamp ? new Date(row.timestamp).toLocaleString("fr-FR") : "—"}</td>
-              </tr>
-            ))}
+            {pageActivities.map((row) => {
+              const isPending = row.id.startsWith("pending-");
+              return (
+                <tr key={row.id}>
+                  <td>
+                    <span className="all-activities-type">
+                      {row.kind.startsWith("Alerte") ? <AlertTriangle size={14} /> : <Activity size={14} />}
+                      {row.kind}
+                    </span>
+                    <small>{row.title} · {row.detail}</small>
+                  </td>
+                  <td><code>{row.actor}</code></td>
+                  <td><Clock3 size={12} /> {row.timestamp ? new Date(row.timestamp).toLocaleString("fr-FR") : "—"}</td>
+                  <td><span className={isPending ? "all-activities-pending" : "all-activities-accepted"}>{isPending ? row.status : <><Check size={12} /> {row.status}</>}</span></td>
+                  <td><code>{row.hash || "—"}</code></td>
+                  <td>{isPending ? <button className="all-activities-validate" onClick={() => onValidate?.(row.raw)}>Valider</button> : "—"}</td>
+                </tr>
+              );
+            })}
+            {!activities.length && !error && <tr><td colSpan="6" className="all-activities-empty">Aucune activité ne correspond à la recherche.</td></tr>}
           </tbody>
         </table>
       </div>
-      <nav className="all-activities-pagination" aria-label="Pagination">
-        <button disabled={currentPage <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}><ChevronLeft size={14} /> Précédent</button>
-        <span>Page {currentPage} / {pageCount}</span>
-        <button disabled={currentPage >= pageCount} onClick={() => setPage((value) => Math.min(pageCount, value + 1))}>Suivant <ChevronRight size={14} /></button>
-      </nav>
+      {pageCount > 1 && (
+        <nav className="all-activities-pagination" aria-label="Pagination des activités">
+          <button onClick={() => setPage(visiblePage - 1)} disabled={visiblePage <= 1}>
+            <ChevronLeft size={14} /> Précédent
+          </button>
+          <span>Page {visiblePage} sur {pageCount}</span>
+          <button onClick={() => setPage(visiblePage + 1)} disabled={visiblePage >= pageCount}>
+            Suivant <ChevronRight size={14} />
+          </button>
+        </nav>
+      )}
     </section>
   );
 }

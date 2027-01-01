@@ -1,11 +1,11 @@
 import { useRef, useState } from "react";
-import { CircleDot, Minus, Plus, Radio, RotateCcw } from "lucide-react";
+import { CircleDot, Minus, Plus, Radio, RotateCcw, Siren } from "lucide-react";
 import { buildings, sensorColors, sensors, vehicles } from "../data/city.js";
 import PixiCityScene from "./PixiCityScene.jsx";
 import TrafficSensorControl from "../components/TrafficSensorControl.jsx";
 import EnergySensorControl from "../components/EnergySensorControl.jsx";
 
-export default function CityMap({ selected, onSelectAsset, onSensorAction }) {
+export default function CityMap({ selected, onSelectAsset, alerts, onAlert, account, onSensorAction }) {
   const sceneRef = useRef(null);
   const zoomLabelRef = useRef(null);
   const [selectedSensor, setSelectedSensor] = useState(null);
@@ -33,6 +33,9 @@ export default function CityMap({ selected, onSelectAsset, onSensorAction }) {
             <Radio size={13} /> {sensors.length} capteurs
           </span>
           <span className="vehicle-count">{vehicles.length} véhicules</span>
+          <button onClick={onAlert}>
+            <Siren size={14} /> Simuler une alerte
+          </button>
         </div>
       </div>
 
@@ -45,10 +48,24 @@ export default function CityMap({ selected, onSelectAsset, onSensorAction }) {
             <TrafficSensorControl key={selectedSensor.id} sensorId={selectedSensor.id} onClose={() => setSelectedSensor(null)} onAction={onSensorAction} />
           )
         )}
+        {alerts?.length > 0 && (
+          <div className="city-alert-banner" role="status" aria-live="polite">
+            <Siren size={18} />
+            <div>
+              <strong>
+                Alerte {String(alerts[0].severity || "urbaine").toUpperCase()} · {alerts[0].zone}
+              </strong>
+              <span>{alerts[0].message}</span>
+              <small>
+                {alerts.length} alerte(s) · {alerts[0].chain_status === "confirmed" ? "ancrée sur Besu" : "ancrage en attente"}
+              </small>
+            </div>
+          </div>
+        )}
         <PixiCityScene
           ref={sceneRef}
           selected={selected}
-          alerts={[]}
+          alerts={alerts}
           onSelectAsset={onSelectAsset}
           onSelectSensor={setSelectedSensor}
           onZoom={updateZoomLabel}

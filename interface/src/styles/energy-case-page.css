@@ -1,0 +1,25 @@
+.energy-case-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  max-width: 1040px;
+  margin: 10px auto 30px;
+}
+
+.energy-case-intro {
+  padding: 22px 24px;
+  border: 1px solid #26363c;
+  border-radius: 12px;
+  background: linear-gradient(120deg, #14221f, #101820 65%);
+}
+
+.energy-case-intro .eyebrow { color: #edc477; }
+.energy-case-intro h1 { margin: 8px 0 5px; color: #eff5f3; font-size: clamp(20px, 3vw, 30px); }
+.energy-case-intro p { max-width: 660px; margin: 0; color: #9ba9b2; font-size: 12px; line-height: 1.6; }
+.energy-case-page .energy-sensor { position: relative; inset: auto; width: 100%; }
+.energy-case-page .events-panel { width: 100%; }
+
+@media (max-width: 650px) {
+  .energy-case-page { gap: 12px; }
+  .energy-case-intro { padding: 16px; }
+}

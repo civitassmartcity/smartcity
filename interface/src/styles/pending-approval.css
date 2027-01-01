@@ -1,0 +1,51 @@
+.pending-approval-dialog { max-width: 640px; }
+
+.pending-event-summary {
+  display: grid;
+  gap: 6px;
+  margin: 14px 0;
+  padding: 12px;
+  border: 1px solid #283c33;
+  border-radius: 7px;
+  background: #111d18;
+}
+
+.pending-event-summary strong { color: #d9eee2; font-size: 12px; }
+.pending-event-summary span { color: #91aa9b; font: 9px var(--mono); }
+.pending-event-summary code { overflow-wrap: anywhere; color: #a9d8bf; font-size: 10px; }
+
+.pending-quorum {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 14px 0;
+  color: #9aac9f;
+  font-size: 10px;
+}
+
+.pending-quorum strong { color: #86d7af; font: 700 22px Manrope, sans-serif; }
+
+.pending-signers {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+}
+
+.pending-signers > strong { margin-bottom: 2px; color: #c6d2cb; font-size: 10px; }
+
+.pending-signer {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid #26333a;
+  border-radius: 6px;
+  color: #8999a1;
+  background: #0e151a;
+}
+
+.pending-signer.current { border-color: #39735a; background: #13251c; }
+.pending-signer.signed { color: #82d2aa; }
+.pending-signer code { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 9px; }
+.pending-signer small { color: #86d7af; font-size: 8px; }
